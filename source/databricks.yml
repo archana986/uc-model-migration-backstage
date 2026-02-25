@@ -20,7 +20,7 @@ variables:
     default: "gm_model_dev_tgt"
   schema:
     description: "Schema name"
-    default: "auto_mfg"
+    default: "default"
   model_names:
     description: "Comma-separated model short names to migrate"
     default: "weld_quality,paint_quality,body_alignment,engine_torque,brake_performance,inventory_risk"
