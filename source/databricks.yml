@@ -33,4 +33,4 @@ targets:
     default: true
     workspace:
       profile: DEFAULT
-      host: 	https://adb-7405617262160197.17.azuredatabricks.net
+      host: https://adb-7405617262160197.17.azuredatabricks.net

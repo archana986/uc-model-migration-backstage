@@ -2,6 +2,45 @@
 
 Migrate MLflow registered models from one Unity Catalog catalog to another on the **same metastore**. Source models are never modified or deleted. Model names are preserved. Works on both serverless and classic compute.
 
+## Migration Flow
+
+```mermaid
+flowchart LR
+    subgraph SourceWorkspace["Source Workspace"]
+        direction TB
+        SC["Source Catalog\n(read-only)"]
+        EV["Export Volume\n/Volumes/.../model_exports/"]
+        S1["1. Cleanup Export\n(optional)"]
+        S2["2. Export Models"]
+        S1 --> S2
+        SC -.->|"read versions,\nartifacts, metadata"| S2
+        S2 -->|"write"| EV
+    end
+
+    subgraph TargetWorkspace["Target Workspace"]
+        direction TB
+        IV["Import Volume\n/Volumes/.../model_imports/"]
+        TC["Target Catalog\n(write)"]
+        T1["3. Cleanup Target\n(optional, for reruns)"]
+        T2["4a. Transfer"]
+        T3["4b. Import & Register"]
+        T4["4c. Validate"]
+        T5["4d. Reconciliation\nReport"]
+        T1 --> T2
+        T2 -->|"write"| IV
+        IV -.->|"read"| T3
+        T3 -->|"register models"| TC
+        T3 --> T4
+        T4 --> T5
+    end
+
+    EV -->|"volume copy\nacross catalogs"| T2
+```
+
+**What gets migrated:** Registered model versions, artifacts, metrics, params, tags, and aliases. Source experiments are not copied — new migration experiments are created in the target to house re-logged model versions.
+
+**What is never touched:** Source registered models and experiments are read-only throughout the entire process.
+
 ## 4 Workflows, 2 Bundles
 
 | Workflow | Bundle | Deploy to | Run command |

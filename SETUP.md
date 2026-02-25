@@ -115,5 +115,5 @@ If the catalogs, schemas, or volumes do not exist yet, create them via SQL. The 
 - **sklearn models**: The import notebook uses `mlflow.sklearn`; extend for other flavors as needed.
 - **Run order**: Run source bundle before target bundle. Export must complete before transfer.
 - **Volume paths only**: Uses `/Volumes/<catalog>/<schema>/<volume>/` paths.
-- **No experiment migration**: Only registered model versions, metrics, params, tags, and aliases are migrated.
+- **No source experiment migration**: Source experiments are not copied. New migration experiments are created in the target to house re-logged model versions.
 - **Target cleanup is destructive**: Deletes all model versions and entries for specified model names in the target.
