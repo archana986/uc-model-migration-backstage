@@ -1,18 +1,17 @@
-# Source export: export models from source catalog to export volume.
-# Never touches source registered models — read-only.
-# Run src_model_migration_cleanup first to ensure a clean export volume.
+# Source cleanup: clear export volume.
+# Never touches source registered models.
 
 resources:
   jobs:
-    src_model_export:
-      name: "src_model_export — UC Model Migration"
-      description: "Export models from source catalog to export volume (manifest + artifacts)."
+    src_model_migration_cleanup:
+      name: "src_model_migration_cleanup — UC Model Migration"
+      description: "Clear all contents of source export volume. Does not touch source registered models."
       job_clusters:
         - job_cluster_key: migration_cluster
           new_cluster:
-            spark_version: "17.3.x-scala2.13"
+            spark_version: "${{ values.spark_version }}"
             num_workers: 0
-            node_type_id: "Standard_DS3_v2"
+            node_type_id: "${{ values.node_type_id }}"
             spark_conf:
               spark.databricks.cluster.profile: singleNode
               spark.master: "local[*]"
@@ -20,15 +19,13 @@ resources:
               ResourceClass: SingleNode
 
       tasks:
-        - task_key: export
+        - task_key: cleanup_export_volume
           notebook_task:
-            notebook_path: ../src/notebooks/03_export.ipynb
+            notebook_path: ../src/notebooks/02_cleanup_export.ipynb
             base_parameters:
               source_catalog: "${var.source_catalog}"
-              target_catalog: "${var.target_catalog}"
               schema: "${var.schema}"
               volume_name: "${var.export_volume}"
-              model_names: "${var.model_names}"
           environment_key: migration_env
 
       environments:
@@ -41,4 +38,4 @@ resources:
 
       permissions:
         - level: CAN_VIEW
-          group_name: users
+          group_name: ${{ values.permissions_group }}

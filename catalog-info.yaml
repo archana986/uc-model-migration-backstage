@@ -1,0 +1,20 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: uc-model-migration
+  description: |
+    Migrate MLflow registered models between Unity Catalog catalogs on the same
+    metastore. Deploys as two Databricks Asset Bundles — one prefixed with source
+    (deployed to the source workspace) and one prefixed with target (deployed to
+    the target workspace).
+  annotations:
+    backstage.io/techdocs-ref: dir:./skeleton
+  tags:
+    - databricks
+    - mlflow
+    - unity-catalog
+    - migration
+spec:
+  type: template
+  lifecycle: production
+  owner: platform-team

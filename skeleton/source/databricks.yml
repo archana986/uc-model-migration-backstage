@@ -6,7 +6,7 @@
 #         databricks bundle run src_model_export
 
 bundle:
-  name: uc-model-migration-src
+  name: ${{ values.bundle_name_prefix }}-src
 
 include:
   - resources/*.yml
@@ -14,23 +14,23 @@ include:
 variables:
   source_catalog:
     description: "Source UC catalog name"
-    default: "gm_model_dev"
+    default: "${{ values.source_catalog }}"
   target_catalog:
     description: "Target UC catalog name (used in export manifest)"
-    default: "gm_model_dev_tgt"
+    default: "${{ values.target_catalog }}"
   schema:
     description: "Schema name"
-    default: "default"
+    default: "${{ values.schema }}"
   model_names:
     description: "Comma-separated model short names to migrate"
-    default: "weld_quality,paint_quality,body_alignment,engine_torque,brake_performance,inventory_risk"
+    default: "${{ values.model_names }}"
   export_volume:
     description: "Export volume name in source catalog"
-    default: "model_exports"
+    default: "${{ values.export_volume }}"
 
 targets:
   default:
     default: true
     workspace:
-      profile: DEFAULT
-      host: https://adb-7405617262160197.17.azuredatabricks.net
+      profile: ${{ values.source_profile }}
+      host: ${{ values.source_host }}

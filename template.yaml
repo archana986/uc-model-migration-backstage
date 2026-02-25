@@ -1,0 +1,238 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: uc-model-migration
+  title: UC Model Migration — Single Environment
+  description: |
+    Migrate MLflow registered models between Unity Catalog catalogs on the same
+    metastore. Deploys as two Databricks Asset Bundles — one prefixed with source
+    (deployed to the source workspace) and one prefixed with target (deployed to
+    the target workspace).
+  tags:
+    - databricks
+    - mlflow
+    - unity-catalog
+    - migration
+    - asset-bundle
+spec:
+  owner: platform-team
+  type: databricks-bundle
+
+  parameters:
+    - title: Migration Configuration
+      description: Define the source and target catalogs, schema, and models to migrate.
+      required:
+        - source_catalog
+        - target_catalog
+        - schema
+        - model_names
+      properties:
+        source_catalog:
+          title: Source Catalog
+          type: string
+          description: Unity Catalog catalog containing the models to migrate
+          ui:placeholder: prod_ml
+        target_catalog:
+          title: Target Catalog
+          type: string
+          description: Unity Catalog catalog to migrate models into
+          ui:placeholder: prod_ml_new
+        schema:
+          title: Schema
+          type: string
+          description: Schema name (must exist in both catalogs)
+          default: default
+          ui:placeholder: default
+        model_names:
+          title: Model Names
+          type: string
+          description: Comma-separated list of model short names to migrate
+          ui:placeholder: model_a,model_b,model_c
+
+    - title: Volume Configuration
+      description: UC volumes used to stage exported/imported model artifacts.
+      properties:
+        export_volume:
+          title: Export Volume Name
+          type: string
+          description: Volume in source catalog for exported artifacts
+          default: model_exports
+          ui:placeholder: model_exports
+        import_volume:
+          title: Import Volume Name
+          type: string
+          description: Volume in target catalog for imported artifacts
+          default: model_imports
+          ui:placeholder: model_imports
+
+    - title: Source Workspace
+      description: Databricks workspace that hosts the source catalog.
+      required:
+        - source_host
+        - source_profile
+      properties:
+        source_host:
+          title: Source Workspace URL
+          type: string
+          description: "Databricks workspace URL. Written into the generated databricks.yml for bundle deployment."
+          ui:placeholder: https://your-source-workspace.cloud.databricks.com
+        source_profile:
+          title: Source CLI Profile
+          type: string
+          description: "CLI profile name from ~/.databrickscfg. Required only if deploying from your local machine via databricks bundle deploy. Leave as DEFAULT if using CI/CD or unsure."
+          default: DEFAULT
+          ui:placeholder: source-profile
+
+    - title: Target Workspace
+      description: Databricks workspace that hosts the target catalog.
+      required:
+        - target_host
+        - target_profile
+      properties:
+        target_host:
+          title: Target Workspace URL
+          type: string
+          description: "Databricks workspace URL. Written into the generated databricks.yml for bundle deployment."
+          ui:placeholder: https://your-target-workspace.cloud.databricks.com
+        target_profile:
+          title: Target CLI Profile
+          type: string
+          description: "CLI profile name from ~/.databrickscfg. Required only if deploying from your local machine via databricks bundle deploy. Leave as DEFAULT if using CI/CD or unsure."
+          default: DEFAULT
+          ui:placeholder: target-profile
+
+    - title: Compute Configuration
+      description: Choose serverless (default) or classic cluster compute for job tasks.
+      properties:
+        compute_type:
+          title: Compute Type
+          type: string
+          description: Serverless is recommended; classic requires node_type_id
+          default: serverless
+          enum:
+            - serverless
+            - classic
+          enumNames:
+            - Serverless (recommended)
+            - Classic Job Cluster
+        cloud_provider:
+          title: Cloud Provider
+          type: string
+          description: Determines valid node type IDs for classic clusters
+          default: azure
+          enum:
+            - azure
+            - aws
+            - gcp
+          enumNames:
+            - Azure
+            - AWS
+            - GCP
+        node_type_id:
+          title: Node Type ID
+          type: string
+          description: VM type for classic clusters (ignored if serverless). Azure default shown.
+          default: Standard_DS3_v2
+          ui:placeholder: Standard_DS3_v2 (Azure) / i3.xlarge (AWS) / n1-standard-4 (GCP)
+        spark_version:
+          title: Spark/DBR Version
+          type: string
+          description: Databricks Runtime version for classic clusters (ignored if serverless)
+          default: "17.3.x-scala2.13"
+          ui:placeholder: "17.3.x-scala2.13"
+
+    - title: Permissions & Metadata
+      description: Job permissions and bundle naming.
+      properties:
+        permissions_group:
+          title: Permissions Group
+          type: string
+          description: Workspace group that gets CAN_VIEW on migration jobs
+          default: users
+          ui:placeholder: users
+        bundle_name_prefix:
+          title: Bundle Name Prefix
+          type: string
+          description: Prefix for the DAB bundle names (src/tgt appended automatically)
+          default: uc-model-migration
+          ui:placeholder: uc-model-migration
+
+    - title: Repository
+      description: Where to publish the configured project.
+      required:
+        - repoUrl
+        - publish_method
+      properties:
+        publish_method:
+          title: Publish Method
+          type: string
+          description: Create a new repo or open a PR against an existing one
+          default: new_repo
+          enum:
+            - new_repo
+            - pull_request
+          enumNames:
+            - Create new repository
+            - Pull request to existing repository
+        repoUrl:
+          title: Repository Location
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+
+  steps:
+    - id: fetch
+      name: Fetch and configure skeleton
+      action: fetch:template
+      input:
+        url: ./skeleton
+        copyWithoutTemplating:
+          - "**/*.ipynb"
+        values:
+          source_catalog: ${{ parameters.source_catalog }}
+          target_catalog: ${{ parameters.target_catalog }}
+          schema: ${{ parameters.schema }}
+          model_names: ${{ parameters.model_names }}
+          export_volume: ${{ parameters.export_volume }}
+          import_volume: ${{ parameters.import_volume }}
+          source_host: ${{ parameters.source_host }}
+          source_profile: ${{ parameters.source_profile }}
+          target_host: ${{ parameters.target_host }}
+          target_profile: ${{ parameters.target_profile }}
+          compute_type: ${{ parameters.compute_type }}
+          cloud_provider: ${{ parameters.cloud_provider }}
+          node_type_id: ${{ parameters.node_type_id }}
+          spark_version: ${{ parameters.spark_version }}
+          permissions_group: ${{ parameters.permissions_group }}
+          bundle_name_prefix: ${{ parameters.bundle_name_prefix }}
+
+    - id: publish-new
+      name: Create new GitHub repository
+      if: ${{ parameters.publish_method === 'new_repo' }}
+      action: publish:github
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        description: "UC Model Migration — ${{ parameters.source_catalog }} → ${{ parameters.target_catalog }}"
+        defaultBranch: main
+        repoVisibility: private
+
+    - id: publish-pr
+      name: Open pull request on existing repository
+      if: ${{ parameters.publish_method === 'pull_request' }}
+      action: publish:github:pull-request
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        title: "Add UC Model Migration — ${{ parameters.source_catalog }} → ${{ parameters.target_catalog }}"
+        branchName: uc-model-migration-scaffold
+        description: |
+          Scaffolded UC Model Migration project.
+          Source: ${{ parameters.source_catalog }}.${{ parameters.schema }}
+          Target: ${{ parameters.target_catalog }}.${{ parameters.schema }}
+          Models: ${{ parameters.model_names }}
+
+  output:
+    links:
+      - title: Repository
+        url: ${{ steps['publish-new'].output.remoteUrl if parameters.publish_method === 'new_repo' else steps['publish-pr'].output.remoteUrl }}

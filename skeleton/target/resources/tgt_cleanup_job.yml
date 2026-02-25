@@ -9,9 +9,9 @@ resources:
       job_clusters:
         - job_cluster_key: migration_cluster
           new_cluster:
-            spark_version: "17.3.x-scala2.13"
+            spark_version: "${{ values.spark_version }}"
             num_workers: 0
-            node_type_id: "Standard_DS3_v2"
+            node_type_id: "${{ values.node_type_id }}"
             spark_conf:
               spark.databricks.cluster.profile: singleNode
               spark.master: "local[*]"
@@ -49,4 +49,4 @@ resources:
 
       permissions:
         - level: CAN_VIEW
-          group_name: users
+          group_name: ${{ values.permissions_group }}
