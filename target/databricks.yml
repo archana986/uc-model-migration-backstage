@@ -1,0 +1,39 @@
+# Target bundle — deploy to target workspace.
+# Cleans target volume and models, transfers from source, imports, validates, reconciles.
+#
+# Deploy: databricks bundle deploy
+# Run:    databricks bundle run tgt_model_migration_cleanup
+#         databricks bundle run tgt_model_migration_register
+
+bundle:
+  name: uc-model-migration-tgt
+
+include:
+  - resources/*.yml
+
+variables:
+  source_catalog:
+    description: "Source UC catalog name"
+    default: "gm_model_dev"
+  target_catalog:
+    description: "Target UC catalog name"
+    default: "gm_model_dev_tgt"
+  schema:
+    description: "Schema name"
+    default: "auto_mfg"
+  model_names:
+    description: "Comma-separated model short names to migrate"
+    default: "weld_quality,paint_quality,body_alignment,engine_torque,brake_performance,inventory_risk"
+  export_volume:
+    description: "Export volume name in source catalog"
+    default: "model_exports"
+  import_volume:
+    description: "Import volume name in target catalog"
+    default: "model_imports"
+
+targets:
+  default:
+    default: true
+    workspace:
+      profile: DEFAULT
+      host: https://adb-7405611185140599.19.azuredatabricks.net

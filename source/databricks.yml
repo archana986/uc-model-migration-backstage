@@ -1,0 +1,36 @@
+# Source bundle — deploy to source workspace.
+# Cleans export volume and exports models. Never touches source registered models.
+#
+# Deploy: databricks bundle deploy
+# Run:    databricks bundle run src_model_migration_cleanup
+#         databricks bundle run src_model_export
+
+bundle:
+  name: uc-model-migration-src
+
+include:
+  - resources/*.yml
+
+variables:
+  source_catalog:
+    description: "Source UC catalog name"
+    default: "gm_model_dev"
+  target_catalog:
+    description: "Target UC catalog name (used in export manifest)"
+    default: "gm_model_dev_tgt"
+  schema:
+    description: "Schema name"
+    default: "auto_mfg"
+  model_names:
+    description: "Comma-separated model short names to migrate"
+    default: "weld_quality,paint_quality,body_alignment,engine_torque,brake_performance,inventory_risk"
+  export_volume:
+    description: "Export volume name in source catalog"
+    default: "model_exports"
+
+targets:
+  default:
+    default: true
+    workspace:
+      profile: DEFAULT
+      host: 	https://adb-7405617262160197.17.azuredatabricks.net

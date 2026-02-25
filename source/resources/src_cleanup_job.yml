@@ -1,0 +1,41 @@
+# Source cleanup: clear export volume.
+# Never touches source registered models.
+
+resources:
+  jobs:
+    src_model_migration_cleanup:
+      name: "src_model_migration_cleanup — UC Model Migration"
+      description: "Clear all contents of source export volume. Does not touch source registered models."
+      job_clusters:
+        - job_cluster_key: migration_cluster
+          new_cluster:
+            spark_version: "17.3.x-scala2.13"
+            num_workers: 0
+            node_type_id: "Standard_DS3_v2"
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
+              spark.master: "local[*]"
+            custom_tags:
+              ResourceClass: SingleNode
+
+      tasks:
+        - task_key: cleanup_export_volume
+          notebook_task:
+            notebook_path: ../src/notebooks/02_cleanup_export.ipynb
+            base_parameters:
+              source_catalog: "${var.source_catalog}"
+              schema: "${var.schema}"
+              volume_name: "${var.export_volume}"
+          environment_key: migration_env
+
+      environments:
+        - environment_key: migration_env
+          spec:
+            client: "1"
+            dependencies:
+              - scikit-learn
+              - mlflow[databricks]
+
+      permissions:
+        - level: CAN_VIEW
+          group_name: users

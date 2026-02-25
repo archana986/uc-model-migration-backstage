@@ -1,0 +1,44 @@
+# Source export: export models from source catalog to export volume.
+# Never touches source registered models — read-only.
+# Run src_model_migration_cleanup first to ensure a clean export volume.
+
+resources:
+  jobs:
+    src_model_export:
+      name: "src_model_export — UC Model Migration"
+      description: "Export models from source catalog to export volume (manifest + artifacts)."
+      job_clusters:
+        - job_cluster_key: migration_cluster
+          new_cluster:
+            spark_version: "17.3.x-scala2.13"
+            num_workers: 0
+            node_type_id: "Standard_DS3_v2"
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
+              spark.master: "local[*]"
+            custom_tags:
+              ResourceClass: SingleNode
+
+      tasks:
+        - task_key: export
+          notebook_task:
+            notebook_path: ../src/notebooks/03_export.ipynb
+            base_parameters:
+              source_catalog: "${var.source_catalog}"
+              target_catalog: "${var.target_catalog}"
+              schema: "${var.schema}"
+              volume_name: "${var.export_volume}"
+              model_names: "${var.model_names}"
+          environment_key: migration_env
+
+      environments:
+        - environment_key: migration_env
+          spec:
+            client: "1"
+            dependencies:
+              - scikit-learn
+              - mlflow[databricks]
+
+      permissions:
+        - level: CAN_VIEW
+          group_name: users
